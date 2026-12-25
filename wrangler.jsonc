@@ -8,7 +8,7 @@
     "database_name": "wishes-preview",
     "preview_database_id": "DB",
     // Replace both IDs before any real deployment. Keep preview separate.
-    "database_id": "00000000-0000-4000-8000-000000000001",
+    "database_id": "c8cad251-bb4a-48e9-b4eb-672b1dbac7fa",
     "migrations_dir": "migrations"
   }],
   "env": {
@@ -16,7 +16,7 @@
       "d1_databases": [{
         "binding": "DB",
         "database_name": "wishes-prod",
-        "database_id": "00000000-0000-4000-8000-000000000002",
+        "database_id": "6876a3dd-0ba0-4785-a8ec-02fe28c5574c",
         "migrations_dir": "migrations"
       }]
     }
