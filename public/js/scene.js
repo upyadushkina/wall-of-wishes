@@ -168,13 +168,12 @@ export async function scene(canvas,withUI = true,present = null,interactive = fa
   }
   function frame(now,still = false) {
     if (targets) targets.length = 0;
-    // Shared epoch gives the operator the same drift and rotation as /wall,
-    // even when the admin tab was opened later. Exports use a settled pose.
-    const epoch = still ? 0 : performance.timeOrigin+now;
-    const dt = Math.min(100,now-last), t = epoch*.001*cfg.motion;
+    // Wall clock keeps /wall/left and /wall/right aligned; exports use a settled pose.
+    const clock = still ? 0 : Date.now();
+    const dt = Math.min(100,now-last), t = clock*.001*cfg.motion;
     last = now;
     if (!still && cfg.idleMs && now-idle > cfg.idleMs && items.size && !features.size)
-      feature([[...items.keys()][Math.floor(epoch/cfg.idleMs)%items.size]],now,true);
+      feature([[...items.keys()][Math.floor(clock/cfg.idleMs)%items.size]],now,true);
     ctx.fillStyle = theme.background;
     ctx.fillRect(0,0,W,H);
     cfg.decorations.forEach((d,i)=>{
@@ -274,12 +273,27 @@ function projectionControls(win) {
   return fullscreen;
 }
 
+function wallHalf() {
+  const path = location.pathname.replace(/\/+$/,'');
+  if (!path.includes('/wall/')) return null;
+  if (path.endsWith('/left')) return 'left';
+  if (path.endsWith('/right')) return 'right';
+  return null;
+}
+
 export async function mount() {
   const canvas = surface(W,H);
   document.querySelector('main').prepend(canvas);
   const fullscreen = projectionControls(window);
-  const present = new URLSearchParams(location.search).get('split') === '1'
-    ? (await import('./split.js')).splitDisplay(canvas,projectionControls) : null;
+  const split = await import('./split.js');
+  let present = null;
+  const half = wallHalf();
+  if (half) {
+    present = split.soloHalf(canvas, half);
+    document.title = `${c.split[half]} · ${c.title}`;
+  } else if (new URLSearchParams(location.search).get('split') === '1') {
+    present = split.splitDisplay(canvas, projectionControls);
+  }
   const view = await scene(canvas,true,present);
   view.play();
   return {...view,fullscreen};

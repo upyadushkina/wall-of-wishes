@@ -15,8 +15,9 @@ main.innerHTML = `${brand}
       <a href="/moderation/" aria-current="page">${c.moderation}</a>
     </nav>
     <div class="row launch"><span>${c.twoDisplays}:</span>
-      <a href="/demo/?split=1" target="_blank" rel="noopener">${c.teamDemo} ↗</a>
-      <a href="/wall/?split=1" target="_blank" rel="noopener">${c.teamWall} ↗</a>
+      <a href="/wall/left/" target="_blank" rel="noopener">${c.split.left} ↗</a>
+      <a href="/wall/right/" target="_blank" rel="noopener">${c.split.right} ↗</a>
+      <a href="/wall/?split=1" target="_blank" rel="noopener">${c.split.title} ↗</a>
     </div>
     <div class="row"><h1>${c.moderation}</h1><span id="status"></span><button id="pause"></button></div>
     <div class="row guidance"><p>${c.selectWish}</p>

@@ -16,6 +16,14 @@ async function positionRight(popup) {
   } catch { /* manual positioning remains available */ }
 }
 
+function fitHalf(canvas, paneW, paneH, half, height) {
+  const w = paneW, h = paneH;
+  const scale = Math.min(w / half, h / height);
+  canvas.style.width = `${Math.round(half * scale)}px`;
+  canvas.style.height = `${Math.round(height * scale)}px`;
+  canvas.style.top = `${Math.floor((h - Math.round(height * scale)) / 2)}px`;
+}
+
 function output(doc,side,w,h) {
   const canvas = doc.createElement('canvas');
   canvas.width = w;
@@ -55,13 +63,8 @@ export function splitDisplay(source,controls) {
     const w = Math.min(innerWidth,popup.innerWidth);
     const h = Math.min(innerHeight,popup.innerHeight);
     if (w <= 0 || h <= 0) return;
-    const scale = Math.min(w/half,h/height);
-    // Common size and vertical origin even when only one window is resized.
-    for (const {canvas} of [left,right]) {
-      canvas.style.width = `${Math.round(half*scale)}px`;
-      canvas.style.height = `${Math.round(height*scale)}px`;
-      canvas.style.top = `${Math.floor((h-Math.round(height*scale))/2)}px`;
-    }
+    for (const {canvas} of [left,right])
+      fitHalf(canvas,w,h,half,height);
   }
   function reset() {
     if (!pair) return;
@@ -114,5 +117,22 @@ export function splitDisplay(source,controls) {
     right.drawImage(source,half,0,half,height,0,0,half,height);
     if (left.canvas.dataset.count !== source.dataset.count)
       left.canvas.dataset.count = right.canvas.dataset.count = source.dataset.count;
+  };
+}
+
+// One monitor per URL: render the full panorama off-screen, show the matching half.
+export function soloHalf(source, side) {
+  const half = source.width / 2, height = source.height;
+  const display = output(document, side, half, height);
+  source.hidden = true;
+  document.querySelector('main').append(display.canvas);
+  const fit = () => fitHalf(display.canvas, innerWidth, innerHeight, half, height);
+  window.addEventListener('resize', fit);
+  fit();
+  const sx = side === 'left' ? 0 : half;
+  return () => {
+    display.drawImage(source, sx, 0, half, height, 0, 0, half, height);
+    if (display.canvas.dataset.count !== source.dataset.count)
+      display.canvas.dataset.count = source.dataset.count;
   };
 }

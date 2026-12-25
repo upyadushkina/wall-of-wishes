@@ -2,16 +2,16 @@ import {wall as cfg} from './config.js';
 const {width:W,height:H,qr,motion} = cfg;
 export const qrBlock = {w:qr.size,h:qr.size+62};
 
-// Slow drift in the upper-middle band: away from corners and the bottom edge.
+// Slow drift only under the fixed TANITS TOON / WALL OF WISHES header (870×260 band).
 export function qrTopLeft(t) {
   const {w,h} = qrBlock;
   const m = t * motion;
-  const cx = W * 0.5 + W * 0.22 * Math.sin(m * 0.27) * Math.cos(m * 0.11);
-  const cy = H * 0.36 + H * 0.1 * Math.sin(m * 0.19 + 1.05);
-  const minX = w / 2 + 140, maxX = W - w / 2 - 140;
-  const minY = 290 + h / 2, maxY = H * 0.58 - h / 2;
-  const x = Math.min(maxX, Math.max(minX, cx)) - w / 2;
-  const y = Math.min(maxY, Math.max(minY, cy)) - h / 2;
+  const brandW = 870, textLeft = 72, textCenter = textLeft + 270;
+  const baseX = textCenter - w / 2, baseY = 208;
+  const driftX = 88, driftY = 38;
+  const minX = textLeft, maxX = brandW - w, minY = 198, maxY = 268;
+  const x = Math.min(maxX, Math.max(minX, baseX + driftX * Math.sin(m * 0.23) * Math.cos(m * 0.12)));
+  const y = Math.min(maxY, Math.max(minY, baseY + driftY * Math.sin(m * 0.18 + 0.9)));
   return {x,y,w,h};
 }
 
