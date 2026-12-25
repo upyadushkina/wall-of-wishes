@@ -4,3 +4,18 @@
   X-Content-Type-Options: nosniff
   Permissions-Policy: camera=(), microphone=(), geolocation=()
   X-Robots-Tag: noindex, nofollow
+
+/js/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/left/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/right/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/wall/left/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/wall/right/*
+  Cache-Control: public, max-age=0, must-revalidate

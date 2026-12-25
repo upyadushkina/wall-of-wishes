@@ -2,14 +2,14 @@ import {wall as cfg} from './config.js';
 const {width:W,height:H,qr,motion} = cfg;
 export const qrBlock = {w:qr.size,h:qr.size+62};
 
-// Slow drift only under the fixed TANITS TOON / WALL OF WISHES header (870×260 band).
+// Slow drift under the hosq logo (matches scene.js drawItem logo at 158×172, top ≈76).
 export function qrTopLeft(t) {
   const {w,h} = qrBlock;
   const m = t * motion;
-  const brandW = 870, textLeft = 72, textCenter = textLeft + 270;
-  const baseX = textCenter - w / 2, baseY = 208;
-  const driftX = 88, driftY = 38;
-  const minX = textLeft, maxX = brandW - w, minY = 198, maxY = 268;
+  const logoLeft = 72, logoFoot = 250;
+  const baseX = logoLeft, baseY = logoFoot + 8;
+  const driftX = 26, driftY = 16;
+  const minX = 52, maxX = 118, minY = logoFoot, maxY = logoFoot + 44;
   const x = Math.min(maxX, Math.max(minX, baseX + driftX * Math.sin(m * 0.23) * Math.cos(m * 0.12)));
   const y = Math.min(maxY, Math.max(minY, baseY + driftY * Math.sin(m * 0.18 + 0.9)));
   return {x,y,w,h};

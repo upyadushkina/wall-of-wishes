@@ -274,10 +274,10 @@ function projectionControls(win) {
 }
 
 function wallHalf() {
-  const path = location.pathname.replace(/\/+$/,'');
-  if (!path.includes('/wall/')) return null;
-  if (path.endsWith('/left')) return 'left';
-  if (path.endsWith('/right')) return 'right';
+  const parts = location.pathname.replace(/\/+$/,'').split('/').filter(Boolean);
+  const leaf = parts.at(-1);
+  if (leaf !== 'left' && leaf !== 'right') return null;
+  if (parts.length === 1 || (parts.length === 2 && parts[0] === 'wall')) return leaf;
   return null;
 }
 
