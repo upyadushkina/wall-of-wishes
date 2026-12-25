@@ -1,0 +1,24 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "tanits-toon-wall",
+  "pages_build_output_dir": "./public",
+  "compatibility_date": "2026-08-01",
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "wishes-preview",
+    "preview_database_id": "DB",
+    // Replace both IDs before any real deployment. Keep preview separate.
+    "database_id": "00000000-0000-4000-8000-000000000001",
+    "migrations_dir": "migrations"
+  }],
+  "env": {
+    "production": {
+      "d1_databases": [{
+        "binding": "DB",
+        "database_name": "wishes-prod",
+        "database_id": "00000000-0000-4000-8000-000000000002",
+        "migrations_dir": "migrations"
+      }]
+    }
+  }
+}

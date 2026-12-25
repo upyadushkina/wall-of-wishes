@@ -1,0 +1,22 @@
+{
+  "name": "tanits-toon-wall-of-wishes",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "migrate": "wrangler d1 migrations apply DB --local",
+    "dev": "wrangler pages dev public --ip 127.0.0.1 --port 8788",
+    "check": "wrangler pages functions build --outdir=.wrangler/check",
+    "test": "node tests/live.mjs",
+    "build": "node scripts/check.mjs"
+  },
+  "devDependencies": {
+    "jsqr": "^1.4.0",
+    "playwright": "^1.66.1",
+    "pngjs": "^7.0.0",
+    "wrangler": "^4.177.0"
+  }
+}
