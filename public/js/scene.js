@@ -28,7 +28,6 @@ function buildQR() {
 }
 function labels(logo) {
   const brand = surface(870,260), ctx = brand.getContext('2d');
-  if (logo) ctx.drawImage(logo,72,76,172,172*logo.height/logo.width);
   const left = logo ? 283 : 72;
   ctx.font = `800 38px ${theme.display}`;
   ctx.fillStyle = theme.palette[3];
@@ -67,7 +66,33 @@ function draw(ctx,bitmap,x,y,width,angle) {
 }
 const release = bitmap => { if (bitmap) bitmap.width = bitmap.height = 1; };
 
-export async function scene(canvas,withUI = true) {
+// Inspect only on tap. Reproduce the current frame's local transform in a
+// small transparent patch. Transparent holes and erased strokes don't count.
+function picker(canvas,targets) {
+  const scratch = surface(25,25).getContext('2d',{willReadFrequently:true});
+  return (clientX,clientY,touch = false)=>{
+    const rect = canvas.getBoundingClientRect(), scale = rect.width/W;
+    const x = (clientX-rect.left)/scale, y = (clientY-rect.top)/scale;
+    let distance = touch ? 12 : 4, found;
+    for (let i=targets.length-1;i>=0;i--) {
+      const p = targets[i];
+      const h = p.width*p.bitmap.height/p.bitmap.width;
+      if (Math.hypot(p.x-x,p.y-y) > Math.hypot(p.width,h)/2 + distance/scale) continue;
+      scratch.clearRect(0,0,25,25);
+      draw(scratch,p.bitmap,12.5+(p.x-x)*scale,12.5+(p.y-y)*scale,p.width*scale,p.angle);
+      const pixels = scratch.getImageData(0,0,25,25).data;
+      for (let j=0;j<625;j++) {
+        if (pixels[j*4+3] < 12) continue;
+        const d = Math.hypot(j%25-12,Math.floor(j/25)-12);
+        if (d===0) return p.id;
+        if (d<distance) { distance = d; found = p.id; }
+      }
+    }
+    return found;
+  };
+}
+
+export async function scene(canvas,withUI = true,present = null,interactive = false) {
   const [logo,art] = await Promise.all([image(theme.logo),
     Promise.all(cfg.decorations.map(d => image('/assets/decorations/'+d.file))),fonts]);
   const label = withUI ? labels(logo) : null;
@@ -76,6 +101,17 @@ export async function scene(canvas,withUI = true) {
   const ctx = canvas.getContext('2d',{alpha:false});
   let place = placement(), items = new Map(), features = new Map();
   let last = performance.now(), idle = last, animation;
+  const targets = interactive ? [] : null;
+  let hidden = new Set();
+  function drawItem(id,bitmap,x,y,width,angle) {
+    if (!width) return;
+    draw(ctx,bitmap,x,y,width,angle);
+    targets?.push({id,bitmap,x,y,width,angle});
+  }
+  function setHiddenArt(ids) {
+    hidden = new Set(ids);
+    canvas.dataset.hiddenArt = [...hidden].sort().join(',');
+  }
 
   function feature(ids,now,refocus = false) {
     if (!ids.length) return;
@@ -130,18 +166,22 @@ export async function scene(canvas,withUI = true) {
     canvas.dataset.count = items.size;
   }
   function frame(now,still = false) {
-    const dt = Math.min(100,now-last), t = now*.001*cfg.motion;
+    if (targets) targets.length = 0;
+    // Shared epoch gives the operator the same drift and rotation as /wall,
+    // even when the admin tab was opened later. Exports use a settled pose.
+    const epoch = still ? 0 : performance.timeOrigin+now;
+    const dt = Math.min(100,now-last), t = epoch*.001*cfg.motion;
     last = now;
     if (!still && cfg.idleMs && now-idle > cfg.idleMs && items.size && !features.size)
-      feature([[...items.keys()][Math.floor(Math.random()*items.size)]],now,true);
+      feature([[...items.keys()][Math.floor(epoch/cfg.idleMs)%items.size]],now,true);
     ctx.fillStyle = theme.background;
     ctx.fillRect(0,0,W,H);
     cfg.decorations.forEach((d,i)=>{
-      if (!art[i]) return;
+      if (!art[i] || hidden.has(d.file)) return;
       const tick = d.animate ? t : 0;
       const amp = d.animate ? d.amplitude*cfg.motion : 0;
       ctx.globalAlpha = d.opacity;
-      draw(ctx,art[i],d.x*W+Math.sin(tick*d.drift)*amp,d.y*H+Math.cos(tick*d.drift)*amp,d.size,tick*d.spin);
+      drawItem(d.file,art[i],d.x*W+Math.sin(tick*d.drift)*amp,d.y*H+Math.cos(tick*d.drift)*amp,d.size,tick*d.spin);
     });
     let focus = 0;
     for (const [id,f] of features) {
@@ -163,7 +203,7 @@ export async function scene(canvas,withUI = true) {
       if (features.has(id)) continue;
       const pulse = item.pulse && now-item.pulse < cfg.featureMs;
       if (pulse) ctx.globalAlpha = 1;
-      draw(ctx,item.bitmap,item.x,item.y,item.width*(pulse?1.18:1),item.angle);
+      drawItem(id,item.bitmap,item.x,item.y,item.width*(pulse?1.18:1),item.angle);
       if (pulse) ctx.globalAlpha = 1-.71*focus;
     }
     ctx.globalAlpha = 1;
@@ -186,47 +226,60 @@ export async function scene(canvas,withUI = true) {
       }
       f.width = lerp(f.width ?? (f.refocus ? item.width : 0),cell*.9,1-Math.exp(-dt/140));
       const size = f.width*(f.refocus?1:enter);
-      draw(ctx,f.bitmap,lerp(f.x,item.x,f.settle),lerp(f.y,item.y,f.settle),
+      drawItem(id,f.bitmap,lerp(f.x,item.x,f.settle),lerp(f.y,item.y,f.settle),
         lerp(size,item.width,f.settle),item.angle*f.settle);
       i++;
     }
     label?.(ctx,!items.size,t);
+    if (label && logo && !hidden.has('logo')) drawItem('logo',logo,158,76+86*logo.height/logo.width,172,0);
   }
   function play(now = performance.now()) {
     frame(now);
+    present?.();
     animation = requestAnimationFrame(play);
   }
-  return {update,play,frame,dispose() {
+  return {update,play,frame,setHiddenArt,pick:targets && picker(canvas,targets),dispose() {
     cancelAnimationFrame(animation);
     for (const i of items.values()) release(i.bitmap);
     for (const f of features.values()) release(f.bitmap);
     items.clear(); features.clear();
+    if (targets) targets.length = 0;
   }};
+}
+
+// Each window owns its fullscreen gesture and wake lock, never its own clock.
+function projectionControls(win) {
+  const doc = win.document;
+  let cursorTimer,lock;
+  const wake = async () => {
+    try { if (!lock || lock.released) lock = await win.navigator.wakeLock?.request('screen'); } catch {}
+  };
+  doc.addEventListener('visibilitychange',()=> { if (!doc.hidden) wake(); });
+  const pointer = () => {
+    doc.body.style.cursor = '';
+    win.clearTimeout(cursorTimer);
+    cursorTimer = win.setTimeout(()=>{ doc.body.style.cursor = 'none'; },1800);
+  };
+  win.addEventListener('pointermove',pointer);
+  pointer();
+  const fullscreen = () => {
+    if (!doc.fullscreenElement) doc.documentElement.requestFullscreen?.().catch(()=>{});
+    else doc.exitFullscreen?.().catch(()=>{});
+    wake();
+  };
+  doc.addEventListener('click',e=> { if (e.target.tagName === 'CANVAS') fullscreen(); });
+  win.addEventListener('keydown',e=> { if (!e.repeat && e.key.toLowerCase()==='f') fullscreen(); });
+  wake();
+  return fullscreen;
 }
 
 export async function mount() {
   const canvas = surface(W,H);
   document.querySelector('main').prepend(canvas);
-  const view = await scene(canvas);
+  const fullscreen = projectionControls(window);
+  const present = new URLSearchParams(location.search).get('split') === '1'
+    ? (await import('./split.js')).splitDisplay(canvas,projectionControls) : null;
+  const view = await scene(canvas,true,present);
   view.play();
-  let cursorTimer,lock;
-  const wake = async () => {
-    try { if (!lock || lock.released) lock = await navigator.wakeLock?.request('screen'); } catch {}
-  };
-  document.addEventListener('visibilitychange',()=> { if (!document.hidden) wake(); });
-  window.addEventListener('pointermove',()=> {
-    document.body.classList.remove('quiet');
-    clearTimeout(cursorTimer);
-    cursorTimer = setTimeout(()=>document.body.classList.add('quiet'),1800);
-  });
-  window.dispatchEvent(new Event('pointermove'));
-  const fullscreen = () => {
-    if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(()=>{});
-    else document.exitFullscreen?.().catch(()=>{});
-    wake();
-  };
-  canvas.onclick = fullscreen;
-  window.addEventListener('keydown',e=> { if (e.key.toLowerCase()==='f') fullscreen(); });
-  wake();
   return {...view,fullscreen};
 }

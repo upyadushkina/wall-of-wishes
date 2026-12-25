@@ -1,6 +1,7 @@
 import { theme, copy as c, syncMs } from './config.js';
 export const $ = selector => document.querySelector(selector);
 export const main = $('main');
+$('link[rel=icon]').href = '/assets/decorations/06-eight-point-star.png';
 for (const [key,value] of Object.entries({...theme, ...theme.palette})) {
   document.documentElement.style.setProperty(`--${key}`,value);
 }
@@ -16,6 +17,7 @@ export async function api(path, body) {
     cache:'no-store', signal:AbortSignal.timeout(18000),
     ...(body ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)} : {}),
   });
+  if (!response.headers.get('content-type')?.includes('application/json')) throw new Error('apiUnavailable');
   const data = await response.json();
   if (!response.ok) throw Object.assign(new Error(data.error),{status:response.status});
   return data;
@@ -32,7 +34,7 @@ export function subscribe(path, receive, onError) {
     try {
       let more;
       do {
-        const data = await api(`${path}?since=${cursor}`);
+        const data = await api(`${path}?since=${cursor}${initial && !cursor && path==='admin' ? '&check=1' : ''}`);
         if (stopped) return;
         if (data.cursor < cursor) {
           records.clear(); initial = true; cursor = 0; more = true;

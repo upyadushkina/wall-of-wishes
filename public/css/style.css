@@ -31,10 +31,14 @@ p { margin:.5em 0; text-wrap:pretty }
 .poster { position:relative; text-align:center; margin:auto; width:100%; padding:10vh 0 }
 .poster h1 { font-size:clamp(32px,11.5vw,156px); color:var(--2); max-width:9em; margin:auto; line-height:.86; transform:rotate(-5deg) }
 .poster img { position:absolute; width:15%; right:4%; top:1%; transform:rotate(12deg) }
+.poster img:first-of-type { right:0; width:11%; top:0 }
 .poster img:nth-of-type(2) { left:0; top:auto; bottom:4% }
 .poster img:nth-of-type(3) { left:6%; top:6%; width:11% }
 .poster .primary { margin-top:clamp(36px,7vh,90px) }
-nav { display:flex; gap:24px; justify-content:center; margin-top:24px }
+nav { display:flex; flex-wrap:wrap; gap:24px; align-items:center; font-weight:700 }
+nav [aria-current] { color:var(--5); text-decoration:none }
+.launch { margin:14px 0 30px; color:var(--9) }
+#until { margin-left:auto; font-size:14px }
 .intro { position:relative; margin-bottom:26px; padding-right:100px }
 .intro h1, #success h1, .admin h1 { color:var(--2) }
 .intro p, #success p { font-size:clamp(17px,2vw,24px) }
@@ -63,14 +67,32 @@ aside { position:sticky; top:24px; text-align:center; padding-top:15px }
 aside p, .export label { font-size:15px; color:var(--9) }
 #send { width:100%; margin:16px 0 }
 [role=status] { color:var(--5) }
-#success, .admin form { max-width:640px; margin:10vh auto; text-align:center }
+#success { max-width:640px; margin:10vh auto; text-align:center }
 #success img { width:min(55%,260px); transform:rotate(-6deg); margin-bottom:40px }
 #success button { margin-top:28px }
 .row, .controls { flex-wrap:wrap }
-.admin form { display:grid; gap:18px; max-width:480px }
-.admin form label { margin-top:16px }
-.admin h1 { font-size:clamp(28px,4vw,48px); margin-right:auto }
+#access { max-width:740px; margin:5vh auto 24px; text-align:center }
+#access p { margin:18px auto; line-height:1.6 }
+.admin h1 { font-size:clamp(28px,4vw,48px); margin-right:auto; letter-spacing:-.025em }
 .admin .export, .search { margin:28px 0 }
+.admin main { width:min(100% - 36px,1680px) }
+.admin .brand { margin-bottom:0 }
+.admin .guidance { justify-content:space-between; margin:10px 0; color:var(--9) }
+.guidance input { vertical-align:middle; accent-color:var(--5) }
+#access h1 { font-size:clamp(24px,4vw,38px) }
+#message { text-align:center; max-width:720px; margin:14px auto; overflow-wrap:anywhere }
+#message:empty, #notice:empty { display:none }
+#retry { display:block; margin:auto }
+#viewport { width:100%; max-height:70dvh; overflow:auto; overscroll-behavior:contain; outline:1px solid var(--10) }
+#moderator { display:block; width:100%; height:auto; cursor:crosshair; touch-action:pan-x pan-y pinch-zoom }
+#hiddenArt, #undoHide { margin:14px 0 }
+.admin dialog { color:var(--0); background:var(--background); border:2px solid var(--9); border-radius:18px;
+  padding:24px; width:min(92vw,500px); text-align:center; overflow-wrap:anywhere }
+.admin dialog::backdrop { background:#1a1532c9 }
+.admin dialog h2 { margin:0 0 16px }
+.admin dialog .row { justify-content:center; margin-top:20px }
+#selection :is(canvas,img) { max-width:100%; max-height:32vh; object-fit:contain }
+#remove { color:var(--ink); background:var(--2) }
 .search input { flex:1 1 230px }
 .search select { max-width:100% }
 .admin article { display:grid; grid-template-columns:190px 1fr auto; gap:24px; align-items:center; padding:20px 0; border-top:1px solid var(--10); overflow-wrap:anywhere }
@@ -80,7 +102,16 @@ time { display:block; color:var(--9); font-size:13px; margin-top:4px }
 .wall, .demo { overflow:hidden }
 :is(.wall,.demo) main { padding:0; display:grid; place-items:center; width:100%; height:100dvh }
 :is(.wall,.demo) canvas { width:min(100vw,254.54545dvh); height:auto; display:block }
-.quiet canvas { cursor:none }
+.split-panel {
+  position:fixed; inset:0; display:flex; flex-direction:column; align-items:center;
+  justify-content:safe center; gap:14px; padding:32px 20px; overflow:auto;
+  background:var(--background); text-align:center;
+}
+.split-panel h1 { color:var(--2); font-size:clamp(26px,5vw,64px) }
+.split-panel p, .split-panel small { margin:0; max-width:42em }
+.split-panel .primary { margin-top:14px; letter-spacing:0 }
+.split-panel small, .split-panel a { color:var(--9) }
+.split-panel [role=status]:empty { display:none }
 details { position:fixed; left:12px; top:12px; max-width:calc(100% - 24px); padding:10px 14px; background:var(--ink); border-radius:16px; font-size:14px }
 summary { cursor:pointer; color:var(--5); width:fit-content }
 details:not([open]) { top:auto; bottom:12px }
@@ -111,6 +142,7 @@ details:not([open]) { top:auto; bottom:12px }
   .admin article { grid-template-columns:110px 1fr; gap:12px }
   .admin article .row { grid-column:1/-1 }
   .admin h1 { flex:1 0 100% }
+  #until { margin:0; flex-basis:100% }
   .admin button, .admin select { padding:10px 13px; font-size:14px }
   .admin .export { margin:16px 0 }
   .poster { padding:14vw 0 }

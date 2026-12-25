@@ -11,7 +11,7 @@ const palette = name => `<div class="palette" id="${name}" role="group" aria-lab
   `<button type="button" style="--swatch:${hex}" data-color="${hex}" aria-label="${c[name]} ${hex}"></button>`).join('')}</div>`;
 main.innerHTML = `${brand}
   <section id="studio">
-    <div class="intro"><h1>${c.call}</h1><p>${c.hint}</p><img src="/assets/decorations/star.svg" alt=""></div>
+    <div class="intro"><h1>${c.call}</h1><p>${c.hint}</p><img src="/assets/decorations/06-eight-point-star.png" alt=""></div>
     <div class="workspace">
       <div class="sheet">
         <div class="toolbar">
@@ -28,7 +28,7 @@ main.innerHTML = `${brand}
       </div>
       <aside>
         <strong>${c.preview}</strong>
-        <div class="proof"><canvas id="proof"></canvas><img src="/assets/decorations/rainbow.svg" alt=""></div>
+        <div class="proof"><canvas id="proof"></canvas><img src="/assets/decorations/02-rainbow.png" alt=""></div>
         <p>${c.notice}</p>
         <button id="send" class="primary">${c.send} ↗</button>
         <div role="status" id="feedback"></div>
@@ -36,7 +36,7 @@ main.innerHTML = `${brand}
     </div>
   </section>
   <section id="success" hidden>
-    <img src="/assets/decorations/rainbow.svg" alt=""><h1>${c.success}</h1><p>${c.look}</p>
+    <img src="/assets/decorations/02-rainbow.png" alt=""><h1>${c.success}</h1><p>${c.look}</p>
     <button class="primary">${c.again}</button>
   </section>`;
 const paper = $('#paper'), ctx = paper.getContext('2d',{willReadFrequently:true});
