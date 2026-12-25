@@ -3,63 +3,13 @@ import { artwork, editor, theme } from '../../public/js/config.js';
 const encoder = new TextEncoder();
 const encode = value => encoder.encode(value);
 const hex = buffer => Array.from(new Uint8Array(buffer), n => n.toString(16).padStart(2, '0')).join('');
-const hostCookie = '__Host-wall-access', localCookie = 'wall-access';
-// SHA-256 of the private fragment from npm run setup. Raw link stays in the launcher file only.
-const teamDigest = 'f0ccb2e9606ea5ad2b14b26620530261fc20b9e673c6792862eb404e8323e942';
-const lifetime = 24 * 3600;
 const random = () => hex(crypto.getRandomValues(new Uint8Array(32)));
-const digest = async value => hex(await crypto.subtle.digest('SHA-256',encode(value)));
 const send = (data, status = 200, headers = {}) => Response.json(data, { status, headers: {
   'Cache-Control': 'private, no-store, max-age=0', 'X-Content-Type-Options': 'nosniff', ...headers,
 } });
 function fail(status, error) { throw send({error}, status); }
 
-function readToken(request) {
-  const jar = request.headers.get('cookie')?.split(/;\s*/) || [];
-  for (const name of [hostCookie, localCookie]) {
-    const part = jar.find(s => s.startsWith(`${name}=`));
-    if (part) return part.slice(name.length + 1);
-  }
-}
-function cookie(value, age, url) {
-  const secure = url.protocol === 'https:';
-  const name = secure ? hostCookie : localCookie;
-  const flags = [`${name}=${value}`, 'Path=/', 'HttpOnly', 'SameSite=Strict', `Max-Age=${age}`];
-  if (secure) flags.splice(2, 0, 'Secure');
-  return {'Set-Cookie': flags.join('; ')};
-}
-// Random browser sessions are revocable, origin-specific and bound to this
-// version of the team link. Neither the link nor the cookie is stored in D1.
-async function accessFor(request,db,origin) {
-  const token = readToken(request);
-  if (!/^[a-f0-9]{64}$/.test(token)) return null;
-  try {
-    return await db.prepare(`SELECT token_hash,expires FROM wall_sessions
-      WHERE token_hash=? AND origin=? AND issuer=? AND expires>unixepoch()`)
-      .bind(await digest(token),origin,teamDigest).first();
-  } catch (e) {
-    if (/no such table: wall_sessions/i.test(e.message)) return null;
-    throw e;
-  }
-}
-async function enter(db,origin,link,url) {
-  if (teamDigest === 'GENERATE_WITH_SETUP') fail(503,'teamSetup');
-  if (typeof link !== 'string' || !/^[a-f0-9]{64}$/.test(link) ||
-      !crypto.subtle.timingSafeEqual(encode(await digest(link)),encode(teamDigest))) fail(401,'unauthorized');
-  const token = random();
-  await db.batch([
-    db.prepare(`CREATE TABLE IF NOT EXISTS wall_sessions (
-      token_hash TEXT PRIMARY KEY, origin TEXT NOT NULL, issuer TEXT NOT NULL, expires INTEGER NOT NULL
-    )`),
-    db.prepare('CREATE INDEX IF NOT EXISTS wall_session_expiry ON wall_sessions(expires)'),
-    db.prepare('DELETE FROM wall_sessions WHERE expires<=unixepoch()'),
-    db.prepare('INSERT INTO wall_sessions(token_hash,origin,issuer,expires) VALUES (?,?,?,unixepoch()+?)')
-      .bind(await digest(token),origin,teamDigest,lifetime),
-  ]);
-  return send({ok:true},200,cookie(token,lifetime,url));
-}
 async function readBody(request) {
-  // All mutations, including sign-in and sign-out, require same-origin JSON.
   if (request.headers.get('Origin') !== new URL(request.url).origin ||
       !/^application\/json(?:;|$)/i.test(request.headers.get('Content-Type') || '')) fail(403,'origin');
   if (!request.body) fail(400,'invalid');
@@ -77,8 +27,6 @@ async function readBody(request) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) fail(400,'invalid');
   return body;
 }
-// A per-database key is initialized automatically, independently of admin
-// access. INSERT OR IGNORE keeps concurrent first submissions on one key.
 async function rateKey(db) {
   let row;
   try {
@@ -96,17 +44,16 @@ async function rateKey(db) {
   }
   return crypto.subtle.importKey('raw',encode(row.secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
 }
-async function limit(request, env, login) {
-  // Short-lived, rotating pseudonymous counters only. No addresses on wishes.
+async function limit(request, env, tight) {
   const minute = Math.floor(Date.now() / 60000);
-  const bucket = `rate:${login}:${minute}:${request.headers.get('CF-Connecting-IP') || 'local'}`;
+  const bucket = `rate:${tight}:${minute}:${request.headers.get('CF-Connecting-IP') || 'local'}`;
   const key = hex(await crypto.subtle.sign('HMAC',await rateKey(env.DB),encode(bucket)));
   const [, count] = await env.DB.batch([
     env.DB.prepare('DELETE FROM throttle WHERE expires <= ?').bind(minute),
     env.DB.prepare(`INSERT INTO throttle VALUES (?, ?, 1)
       ON CONFLICT(bucket) DO UPDATE SET hits = hits + 1 RETURNING hits`).bind(key, minute+1),
   ]);
-  if (count.results[0].hits > (login ? 8 : 90)) fail(429,'busy');
+  if (count.results[0].hits > (tight ? 120 : 90)) fail(429,'busy');
 }
 function validate({submission_id, text_content, text_color, drawing_json}) {
   const validColor = color => theme.palette.includes(color);
@@ -144,8 +91,6 @@ async function submit(db, body) {
     fail(409,'invalid');
   return send({id:row.id});
 }
-// Store only visibility overrides, never fake wishes or image data. Existing
-// installations need no manual migration. Only an admin action creates this table.
 async function moderateArt(db,key,hidden) {
   if (!artwork.some(item=>item.key === key)) fail(400,'invalid');
   await db.batch([
@@ -161,7 +106,7 @@ async function getHiddenArt(db) {
   if (!table) return [];
   return (await db.prepare('SELECT asset FROM hidden_art').all()).results.map(row=>row.asset);
 }
-async function changes(db, url, admin, expires) {
+async function changes(db, url, full) {
   const since = Number(url.searchParams.get('since') || 0);
   if (!Number.isSafeInteger(since) || since < 0) fail(400,'invalid');
   const page = 32;
@@ -172,13 +117,13 @@ async function changes(db, url, admin, expires) {
   if (!state.results.length) fail(503,'schema');
   const {revision,paused} = state.results[0], more = data.results.length > page;
   const wishes = data.results.slice(0,page).map(row => {
-    if (!admin && row.is_hidden) return {id:row.id,is_hidden:1,revision:row.revision};
-    if (!admin) delete row.submission_id;
+    if (!full && row.is_hidden) return {id:row.id,is_hidden:1,revision:row.revision};
+    if (!full) delete row.submission_id;
     row.drawing_json = JSON.parse(row.drawing_json);
     return row;
   });
   const hiddenArt = more || since === revision ? undefined : await getHiddenArt(db);
-  return send({wishes, hiddenArt, expires, paused:Boolean(paused), more, cursor:more ? wishes.at(-1).revision : revision});
+  return send({wishes, hiddenArt, paused:Boolean(paused), more, cursor:more ? wishes.at(-1).revision : revision});
 }
 export async function onRequest({request,env}) {
   try {
@@ -190,23 +135,14 @@ export async function onRequest({request,env}) {
       await limit(request,env,false);
       return await submit(env.DB,body);
     }
-    if (route === 'POST /api/enter') {
-      await limit(request,env,true);
-      return await enter(env.DB,url.origin,body.link,url);
-    }
-    const access = await accessFor(request,env.DB,url.origin);
-    if (!access) fail(401,'unauthorized');
-    if (route === 'POST /api/logout') {
-      await env.DB.prepare('DELETE FROM wall_sessions WHERE token_hash=?').bind(access.token_hash).run();
-      return send({ok:true},200,cookie('',0,url));
-    }
-    if (route === 'GET /api/admin' && url.searchParams.get('check') === '1') {
+    if (route === 'GET /api/moderation' && url.searchParams.get('check') === '1') {
       const schema = await env.DB.prepare(`SELECT COUNT(*) AS n FROM sqlite_schema
         WHERE (type='trigger' AND name IN ('wish_added','wish_moderated','paused_changed'))
         OR (type='table' AND name IN ('settings','wishes','throttle'))`).first();
       if (schema.n !== 6) fail(503,'schema');
     }
-    if (route === 'GET /api/admin') return await changes(env.DB,url,true,access.expires);
+    if (route === 'GET /api/moderation') return await changes(env.DB,url,true);
+    await limit(request,env,true);
     if (route === 'POST /api/moderate' && typeof body.art === 'string' && typeof body.hidden === 'boolean')
       return await moderateArt(env.DB,body.art,body.hidden);
     if (route === 'POST /api/moderate' && Number.isSafeInteger(body.id) && typeof body.hidden === 'boolean') {

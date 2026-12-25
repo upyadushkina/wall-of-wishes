@@ -40,7 +40,7 @@ nav [aria-current] { color:var(--5); text-decoration:none }
 .launch { margin:14px 0 30px; color:var(--9) }
 #until { margin-left:auto; font-size:14px }
 .intro { position:relative; margin-bottom:26px; padding-right:100px }
-.intro h1, #success h1, .admin h1 { color:var(--2) }
+.intro h1, #success h1, .moderation h1 { color:var(--2) }
 .intro p, #success p { font-size:clamp(17px,2vw,24px) }
 .intro img { position:absolute; width:clamp(78px,11vw,150px); right:0; top:0; transform:rotate(18deg) }
 .workspace { display:grid; grid-template-columns:1.65fr 1fr; align-items:start; gap:clamp(30px,6vw,74px) }
@@ -73,11 +73,11 @@ aside p, .export label { font-size:15px; color:var(--9) }
 .row, .controls { flex-wrap:wrap }
 #access { max-width:740px; margin:5vh auto 24px; text-align:center }
 #access p { margin:18px auto; line-height:1.6 }
-.admin h1 { font-size:clamp(28px,4vw,48px); margin-right:auto; letter-spacing:-.025em }
-.admin .export, .search { margin:28px 0 }
-.admin main { width:min(100% - 36px,1680px) }
-.admin .brand { margin-bottom:0 }
-.admin .guidance { justify-content:space-between; margin:10px 0; color:var(--9) }
+.moderation h1 { font-size:clamp(28px,4vw,48px); margin-right:auto; letter-spacing:-.025em }
+.moderation .export, .search { margin:28px 0 }
+.moderation main { width:min(100% - 36px,1680px) }
+.moderation .brand { margin-bottom:0 }
+.moderation .guidance { justify-content:space-between; margin:10px 0; color:var(--9) }
 .guidance input { vertical-align:middle; accent-color:var(--5) }
 #access h1 { font-size:clamp(24px,4vw,38px) }
 #message { text-align:center; max-width:720px; margin:14px auto; overflow-wrap:anywhere }
@@ -86,17 +86,17 @@ aside p, .export label { font-size:15px; color:var(--9) }
 #viewport { width:100%; max-height:70dvh; overflow:auto; overscroll-behavior:contain; outline:1px solid var(--10) }
 #moderator { display:block; width:100%; height:auto; cursor:crosshair; touch-action:pan-x pan-y pinch-zoom }
 #hiddenArt, #undoHide { margin:14px 0 }
-.admin dialog { color:var(--0); background:var(--background); border:2px solid var(--9); border-radius:18px;
+.moderation dialog { color:var(--0); background:var(--background); border:2px solid var(--9); border-radius:18px;
   padding:24px; width:min(92vw,500px); text-align:center; overflow-wrap:anywhere }
-.admin dialog::backdrop { background:#1a1532c9 }
-.admin dialog h2 { margin:0 0 16px }
-.admin dialog .row { justify-content:center; margin-top:20px }
+.moderation dialog::backdrop { background:#1a1532c9 }
+.moderation dialog h2 { margin:0 0 16px }
+.moderation dialog .row { justify-content:center; margin-top:20px }
 #selection :is(canvas,img) { max-width:100%; max-height:32vh; object-fit:contain }
 #remove { color:var(--ink); background:var(--2) }
 .search input { flex:1 1 230px }
 .search select { max-width:100% }
-.admin article { display:grid; grid-template-columns:190px 1fr auto; gap:24px; align-items:center; padding:20px 0; border-top:1px solid var(--10); overflow-wrap:anywhere }
-.admin article canvas { width:100%; max-height:130px; object-fit:contain }
+.moderation article { display:grid; grid-template-columns:190px 1fr auto; gap:24px; align-items:center; padding:20px 0; border-top:1px solid var(--10); overflow-wrap:anywhere }
+.moderation article canvas { width:100%; max-height:130px; object-fit:contain }
 time { display:block; color:var(--9); font-size:13px; margin-top:4px }
 #more { display:block; margin:24px auto }
 .wall, .demo { overflow:hidden }
@@ -139,12 +139,12 @@ details:not([open]) { top:auto; bottom:12px }
   .toolbar button { font-size:14px; padding:8px 12px }
   #brushes button { width:39px; min-height:39px }
   .palette { margin:7px 0 }
-  .admin article { grid-template-columns:110px 1fr; gap:12px }
-  .admin article .row { grid-column:1/-1 }
-  .admin h1 { flex:1 0 100% }
+  .moderation article { grid-template-columns:110px 1fr; gap:12px }
+  .moderation article .row { grid-column:1/-1 }
+  .moderation h1 { flex:1 0 100% }
   #until { margin:0; flex-basis:100% }
-  .admin button, .admin select { padding:10px 13px; font-size:14px }
-  .admin .export { margin:16px 0 }
+  .moderation button, .moderation select { padding:10px 13px; font-size:14px }
+  .moderation .export { margin:16px 0 }
   .poster { padding:14vw 0 }
   .poster h1 { font-size:12vw }
   nav { gap:16px; font-size:14px }

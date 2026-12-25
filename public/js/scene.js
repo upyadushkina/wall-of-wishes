@@ -1,7 +1,7 @@
 import qrCode from './qr.js';
 import {theme,wall as cfg,copy as c} from './config.js';
 import {render,surface} from './paint.js';
-import {placement,qx,qy} from './layout.js';
+import {placement,qrTopLeft} from './layout.js';
 import {fonts} from './common.js';
 
 const {width:W,height:H,qr} = cfg;
@@ -54,7 +54,8 @@ function labels(logo) {
   text.fillText(c.invitation,905,407,1650);
   return (ctx,empty,t) => {
     ctx.drawImage(brand,0,0);
-    ctx.drawImage(block,qx,qy);
+    const {x,y} = qrTopLeft(t);
+    ctx.drawImage(block,x,y);
     if (empty) draw(ctx,invite,W/2,H/2+Math.sin(t*.55)*12,1810,-.07);
   };
 }

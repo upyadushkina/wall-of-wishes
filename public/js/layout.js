@@ -1,16 +1,28 @@
 import {wall as cfg} from './config.js';
-const {width:W,height:H,qr} = cfg;
-export const qx = W-qr.size-qr.right, qy = H-qr.size-qr.bottom;
+const {width:W,height:H,qr,motion} = cfg;
+export const qrBlock = {w:qr.size,h:qr.size+62};
+
+// Slow drift in the upper-middle band: away from corners and the bottom edge.
+export function qrTopLeft(t) {
+  const {w,h} = qrBlock;
+  const m = t * motion;
+  const cx = W * 0.5 + W * 0.22 * Math.sin(m * 0.27) * Math.cos(m * 0.11);
+  const cy = H * 0.36 + H * 0.1 * Math.sin(m * 0.19 + 1.05);
+  const minX = w / 2 + 140, maxX = W - w / 2 - 140;
+  const minY = 290 + h / 2, maxY = H * 0.58 - h / 2;
+  const x = Math.min(maxX, Math.max(minX, cx)) - w / 2;
+  const y = Math.min(maxY, Math.max(minY, cy)) - h / 2;
+  return {x,y,w,h};
+}
+
 export function random(seed) {
   let value = seed >>> 0;
   return () => (value = (Math.imul(value,1664525) + 1013904223) >>> 0) / 4294967296;
 }
 
-// Screen-space best candidates. Bucketed nearest-neighbour queries run only
-// on arrivals, never during animation. Existing centres do not move on insert.
 const ratio = .76;
 const obstacles = [
-  [0,0,865,250], [qx-36,qy-36,qr.size+72,qr.size+102],
+  [0,0,865,250],
   ...cfg.decorations.map(d => {
     const radius = d.size/2 + d.amplitude*cfg.motion;
     return [d.x*W-radius,d.y*H-radius,radius*2,radius*2];
@@ -47,7 +59,6 @@ export function placement() {
         if (!best || space > best.space) best = {x,y,space};
       }
       const {x,y} = best;
-      // Account for both sides of every new pair, even for early large wishes.
       nearby(x,y,1600,(p,dist)=> { p.space = Math.min(p.space,dist); });
       const id = Math.floor(x/step)*100+Math.floor(y/step);
       if (!cells.has(id)) cells.set(id,[]);

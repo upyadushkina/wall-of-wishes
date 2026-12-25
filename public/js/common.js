@@ -34,7 +34,7 @@ export function subscribe(path, receive, onError) {
     try {
       let more;
       do {
-        const data = await api(`${path}?since=${cursor}${initial && !cursor && path==='admin' ? '&check=1' : ''}`);
+        const data = await api(`${path}?since=${cursor}${initial && !cursor && path==='moderation' ? '&check=1' : ''}`);
         if (stopped) return;
         if (data.cursor < cursor) {
           records.clear(); initial = true; cursor = 0; more = true;
